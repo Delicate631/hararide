@@ -1,1 +1,9 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.haulgo.app",
+        "sha256_cert_fingerprints": ["F6:01:94:40:D2:B7:42:6C:32:38:1B:4A:4C:63:AF:39:2D:48:AA:0C:27:BB:B0:AF:57:9F:97:FA:39:86:D1:DD"]
+      }
+    }]
 
