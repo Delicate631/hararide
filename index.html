@@ -191,6 +191,15 @@ body{font-family:Inter,"Segoe UI",system-ui,-apple-system,sans-serif}
 .hact{display:flex;gap:10px;align-items:center}
 .hbtn{position:relative;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}
 .hbtn svg{width:21px;height:21px}
+.hlft{display:flex;align-items:center;gap:10px;min-width:0}
+.hmb{height:var(--tap,44px);min-width:var(--tap,44px);padding:0 12px;border-radius:14px;border:1.5px solid rgba(255,255,255,.35);background:rgba(255,255,255,.14);color:#fff;display:flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;font:inherit;font-weight:700;font-size:14px;flex:none;-webkit-tap-highlight-color:transparent}
+.hmb svg{width:22px;height:22px}
+.hmb:hover,.hmb:active{background:rgba(255,255,255,.26)}
+.hmb:focus-visible{outline:2px solid var(--pr);outline-offset:2px}
+.hmt{display:none}
+@media(min-width:700px){.hmt{display:inline}}
+@keyframes hmbpulse{0%{box-shadow:0 0 0 0 rgba(245,138,11,.75)}100%{box-shadow:0 0 0 14px rgba(245,138,11,0)}}
+.hmb.hint{animation:hmbpulse 1.4s ease-out 4;border-color:var(--pr)}
 .dotb{position:absolute;top:2px;right:2px;width:11px;height:11px;border-radius:50%;background:var(--pr);border:2px solid var(--nv)}
 .hav{width:40px;height:40px;border-radius:50%;border:2px solid var(--pr);background:linear-gradient(135deg,#ffd6a8,#f59e5b);color:#3b2414;font:inherit;font-weight:800;font-size:17px;display:grid;place-items:center;cursor:pointer;padding:0}
 .fab.loc{top:calc(var(--navh) + 12px)}.fab.mic{top:calc(var(--navh) + 68px)}.haulie{top:calc(var(--navh) + 12px)}
@@ -1866,7 +1875,7 @@ authView=function(){if(amode=="forgot")return forgotView();if(window.HGL_AUTH)re
 
 // header + bottom bar
 function rdTop(){const t=document.querySelector(".topbar");if(!t||t._rd===(prof&&prof.name))return;t._rd=prof&&prof.name;
- t.innerHTML=`${logoHTML(30)}<div class="hact"><button class="hbtn" data-a="nav" data-v="history" aria-label="Order history">${IC2.bell}</button><button class="hav" data-a="menu" aria-label="Menu">${initial()}</button></div>`}
+ t.innerHTML=`<div class="hlft"><button class="hmb" data-a="menu" aria-label="Open menu" aria-haspopup="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span class="hmt">Menu</span></button>${logoHTML(30)}</div><div class="hact"><button class="hbtn" data-a="nav" data-v="history" aria-label="Order history">${IC2.bell}</button><button class="hav" data-a="menu" aria-label="Menu">${initial()}</button></div>`}
 function rdNav(){const b=document.querySelector(".bnav");if(!b||!prof)return;const r=role();
  if(r=="admin"){document.body.classList.remove("hasnav");return}
  const items=r=="driver"?[["home","home","Dashboard"],["earnings","cash","Earnings"],["wallet","wallet","Wallet"]]:[["home","home","Home"],["history","list","Bookings"],["safety","shield","Safety"],["profile","user","Profile"]];
@@ -3918,7 +3927,7 @@ addEventListener("online",()=>{netShow("Back online",true);setTimeout(()=>{nb.st
 
 /* ---------- 3. NOTIFICATION CENTRE ---------- */
 const unread=()=>H6.nc.filter(n=>n.at>H6.seen).length;
-function badge(){const n=unread();document.querySelectorAll('.fab[data-a="menu"],.back[data-a="menu"]').forEach(b=>{let d=b.querySelector(".hg-dot");if(!n){d&&d.remove();return}if(!d){d=document.createElement("span");d.className="hg-dot";b.style.position="relative";b.appendChild(d)}d.textContent=n>9?"9+":n})}
+function badge(){const n=unread();document.querySelectorAll('.fab[data-a="menu"],.back[data-a="menu"],.hmb[data-a="menu"]').forEach(b=>{let d=b.querySelector(".hg-dot");if(!n){d&&d.remove();return}if(!d){d=document.createElement("span");d.className="hg-dot";b.style.position="relative";b.appendChild(d)}d.textContent=n>9?"9+":n})}
 function note(t){t=(t||"").trim();if(!t||t.length<3)return;const l=H6.nc[0];if(l&&l.t===t&&Date.now()-l.at<5000)return;H6.nc.unshift({t:t.slice(0,220),at:Date.now()});H6.nc=H6.nc.slice(0,50);LS.s("nc",H6.nc);badge()}
 {const _t=toast;toast=function(h,ms){try{const p=plain(h);note(p);H6.tl.push({t:p,at:Date.now()});H6.tl=H6.tl.slice(-12)}catch(e){}return _t.apply(this,arguments)}}
 function notifPage(){const rows=H6.nc.map(n=>`<div class="hg-nt ${n.at>H6.prev?"un":""}"><i>🔔</i><div style="flex:1"><div>${esc(n.t)}</div><small>${fmtShort(new Date(n.at).toISOString())}</small></div></div>`).join("");
@@ -5997,5 +6006,15 @@ try{if(!localStorage.getItem("hg-navy2")){localStorage.setItem("hg-navy2","1");s
 // if login screen is already showing, redraw in the new design
 try{const pg=$("page");if(pg&&pg.classList.contains("authbg")&&amode!=="forgot")authView()}catch(e){}
 })();
+</script>
+<script>
+/* first-time hint: menu button pulses until the user taps it once */
+(function(){try{
+ if(localStorage.getItem("hg_menu_seen"))return;
+ var t=0,iv=setInterval(function(){var b=document.querySelector(".hmb");
+  if(b){clearInterval(iv);b.classList.add("hint");
+   b.addEventListener("click",function(){b.classList.remove("hint");try{localStorage.setItem("hg_menu_seen","1")}catch(e){}},{once:true})}
+  else if(++t>40)clearInterval(iv)},500)
+}catch(e){}})();
 </script>
 </html>
