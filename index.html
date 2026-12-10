@@ -5664,7 +5664,7 @@ window.AIT={norm,model,aiSuggest,insights,fleet,digestText,aiLocal,setRows:r=>{A
 <script id="hg-bulk">
 // Phase 4: failed delivery / return to sender, multi-stop and bulk CSV parcel booking.
 (function(){
-const st=document.createElement("style");st.textContent=`.bk td,.bk th{padding:4px;font-size:12.5px;text-align:left}.bk input{width:100%;min-width:90px}.bkok{color:var(--ok)}.bker{color:#dc2626}`;document.head.appendChild(st);
+const st=document.createElement("style");st.textContent=`.bk td,.bk th{padding:4px;font-size:12.5px;text-align:left}.bk input{width:100%;min-width:90px}.bkok{color:var(--ok)}.bker{color:#dc2626}.mbox:has(.bkwrap){max-width:min(1000px,96vw)}.bk{width:100%;border-collapse:collapse}.bk input{min-width:130px}.bk td:nth-child(1) input{min-width:170px}.bk td:nth-child(3) input{min-width:280px}.bk td:nth-child(4) input{min-width:150px}.bkw2{display:flex;gap:8px;flex-wrap:wrap}`;document.head.appendChild(st);
 const BK={rows:[{n:"",p:"",a:"",i:""}],pu:"",res:[],busy:false};let FD={seen:{}};
 const nb=v=>String(v||"").replace(/[<>]/g,"").trim(),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const REASONS=["Recipient not available","Wrong or incomplete address","Recipient refused parcel","Recipient unreachable by phone","Unsafe to deliver"];
@@ -5695,15 +5695,19 @@ window.hgDriverFD=function(r){const x=(P2.pm||{})[r.id];if(!x||!x.dstate)return"
  if(x.dstate=="returning")return`<div class="pbn">↩️ Return this parcel to the sender.<button class="btn sm pr" data-a="hgreturned" data-v="${r.id}">Handed back</button></div>`;return""};
 // ---- multi-stop + bulk ----
 const _dr=drawerHTML;drawerHTML=function(){let h=_dr();return role()=="passenger"?h.replace(/(<button class="di [^"]*" data-a="nav" data-v="history">)/,`<button class="di" data-a="bkopen"><i>🗂️</i>Bulk & multi-stop</button>$1`):h};
-function bkHtml(){return`<h2>🗂️ Bulk & multi-stop parcels</h2><p class="mu">One pickup, many tracked deliveries (max 50). Each stop gets its own tracking number and PIN, grouped in one batch.</p>
+function bkHtml(){return`<div class="bkwrap"></div><h2>🗂️ Bulk & multi-stop parcels</h2><p class="mu">One pickup, many tracked deliveries (max 50). Each stop gets its own tracking number and PIN, grouped in one batch.</p>
  <input class="in" placeholder="Pickup address" value="${esc(BK.pu)}" oninput="BK_.pu=this.value">
- <div class="row"><button class="btn sm" data-a="bkadd">+ Add stop</button><button class="btn sm" onclick="document.getElementById('bkf').click()">⬆️ Upload CSV</button><button class="btn sm" data-a="bktpl">Template</button></div>
+ <div class="row"><button class="btn sm" data-a="bkadd">+ Add stop</button><button class="btn sm" onclick="document.getElementById('bkf').click()">⬆️ Upload CSV</button><button class="btn sm" data-a="bktpl">Template</button>${BK.res.some(x=>x&&!x.ok)?`<button class="btn sm bad" data-a="bkfail">⬇️ Download failed (CSV)</button>`:""}</div>
  <input type="file" id="bkf" accept=".csv,text/csv" style="display:none" onchange="A.bkcsv(this)">
- <div style="overflow-x:auto;max-height:40vh"><table class="bk"><tr><th>Recipient</th><th>Phone</th><th>Delivery address</th><th>Item</th><th></th></tr>
+ <div style="overflow-x:auto;max-height:50vh"><table class="bk"><tr><th>Recipient</th><th>Phone</th><th>Delivery address</th><th>Item</th><th></th></tr>
  ${BK.rows.map((r,i)=>`<tr><td><input class="in" value="${esc(r.n)}" oninput="BK_.rows[${i}].n=this.value"></td><td><input class="in" type="tel" value="${esc(r.p)}" oninput="BK_.rows[${i}].p=this.value"></td><td><input class="in" value="${esc(r.a)}" oninput="BK_.rows[${i}].a=this.value"></td><td><input class="in" value="${esc(r.i)}" oninput="BK_.rows[${i}].i=this.value"></td><td><button class="btn sm" data-a="bkdel" data-v="${i}">✕</button></td></tr>${BK.res[i]?`<tr><td colspan="5" class="${BK.res[i].ok?"bkok":"bker"}">${esc(BK.res[i].m)}</td></tr>`:""}`).join("")}</table></div>
  <p class="mu center" id="bkm"></p><button class="btn pr big" data-a="bkgo" ${BK.busy?"disabled":""}>Book ${BK.rows.length} parcel${BK.rows.length==1?"":"s"} (cash)</button><button class="btn big" onclick="modalClose()">Close</button>`}
 window.BK_=BK;const draw=()=>{if($("bkf")||document.querySelector(".bk"))modal(bkHtml())};
-A.bkopen=()=>modal(bkHtml());A.bkadd=()=>{if(BK.rows.length<50){BK.rows.push({n:"",p:"",a:"",i:""});draw()}};
+A.bkopen=()=>modal(bkHtml());
+A.bkfail=()=>{const q=v=>{v=String(v==null?"":v);if(/^[=@\t]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
+ const rows=BK.rows.map((r,i)=>({r,x:BK.res[i]})).filter(o=>o.x&&!o.x.ok);if(!rows.length)return toast("No failed rows to download.",3000);
+ const t="recipient_name,recipient_phone,address,item,error\r\n"+rows.map(o=>[o.r.n,o.r.p,o.r.a,o.r.i,o.x.e||"Failed"].map(q).join(",")).join("\r\n")+"\r\n";
+ const b=new Blob(["\ufeff"+t],{type:"text/csv;charset=utf-8"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="haulgo-failed-parcels-"+new Date().toISOString().slice(0,10)+".csv";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};A.bkadd=()=>{if(BK.rows.length<50){BK.rows.push({n:"",p:"",a:"",i:""});draw()}};
 A.bkdel=t=>{BK.rows.splice(+t.dataset.v,1);if(!BK.rows.length)BK.rows.push({n:"",p:"",a:"",i:""});BK.res=[];draw()};
 A.bktpl=()=>{const b=new Blob(["recipient_name,recipient_phone,address,item\nTendai Moyo,0771234567,12 Samora Machel Ave Harare,Documents\n"],{type:"text/csv"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="haulgo-bulk-template.csv";a.click()};
 function csv(t){const out=[];let row=[],c="",q=false;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch=='"'&&t[i+1]=='"'){c+='"';i++}else if(ch=='"')q=false;else c+=ch}else if(ch=='"')q=true;else if(ch==","){row.push(c);c=""}else if(ch=="\n"||ch=="\r"){if(ch=="\r"&&t[i+1]=="\n")i++;row.push(c);c="";if(row.some(x=>x.trim()))out.push(row);row=[]}else c+=ch}row.push(c);if(row.some(x=>x.trim()))out.push(row);return out}
@@ -5718,7 +5722,7 @@ A.bkgo=async()=>{if(BK.busy)return;const m=$("bkm"),bad=BK.rows.findIndex(r=>!r.
    try{await sleep(1100);const d=await geo(r.a);if(!d)throw new Error("Address not found");const rt=await route(pu,d),km=rt?rt.distance/1000:hav(pu.lat,pu.lng,d.lat,d.lng)*1.3,price=fare(km,"bikedel");
     const{data,error}=await sb.rpc("book_parcel",{p_pickup_name:nb(BK.pu),p_pickup_lat:pu.lat,p_pickup_lng:pu.lng,p_drop_name:r.a,p_drop_lat:d.lat,p_drop_lng:d.lng,p_km:km,p_price:price,p_payment:"cash",p_service:"bikedel",p_scheduled_at:null,p_sender_name:nb(prof.name),p_sender_phone:nb(prof.phone),p_recipient_name:r.n,p_recipient_phone:r.p,p_item:`[${batch} ${i+1}/${BK.rows.length}] ${r.i}`.slice(0,100),p_use_pin:true,p_allow_photo:true});
     if(error)throw new Error(error.message);ok++;BK.res[i]={ok:1,m:`✅ ${r.n}: booked, ${money(price)}`}}
-   catch(e){BK.res[i]={ok:0,m:`❌ ${r.n}: ${e.message}`}}draw()}}
+   catch(e){BK.res[i]={ok:0,m:`❌ ${r.n}: ${e.message}`,e:String(e.message||e)}}draw()}}
  finally{BK.busy=false}
  toast(`🗂️ ${ok} of ${BK.rows.length} parcels booked (batch ${batch})`,6000);draw();const mm=$("bkm");if(mm)mm.textContent=`Batch ${batch}: ${ok} booked, ${BK.rows.length-ok} failed. Fix failed rows and book again (booked rows are removed).`;
  BK.rows=BK.rows.filter((_,i)=>!(BK.res[i]&&BK.res[i].ok));BK.res=BK.res.filter(x=>x&&!x.ok);if(ok){await pxSync(true);refresh(true)}};
