@@ -1781,24 +1781,27 @@ function seatsPage(){
   else if(ST.tab=="find")b=`<div class="row"><input class="in" id="sq" placeholder="Search a city, e.g. Bulawayo" value="${esc(ST.q)}" style="flex:1"><button class="btn pr" data-a="sfind">Search</button></div><div style="margin-top:10px">${ST.trips.map(tripCardP).join("")||`<p class="mu center" style="padding:30px">No trips found. Try another city, or check back soon.</p>`}</div>`;
   else b=ST.mine.map(bookCard).join("")||`<p class="mu center" style="padding:30px">You have no bookings yet.</p>`;
   return hdr("City-to-city seats")+segs("stab",ST.tab,tabs)+`<div style="margin-top:10px">${b}</div></div>`}
-function tripCardP(x){const left=+x.seats_left,mine=x.mine&&["pending","confirmed"].includes(x.mine);
+function tripCardP(x){const left=+x.seats_left,mine=x.mine&&["pending","confirmed","declined"].includes(x.mine);
   return `<div class="c"><div class="row between"><b>${esc(x.from_city)} → ${esc(x.to_city)}</b><b class="big2">${money(x.seat_price)}</b></div>
   <p class="mu">${whenOf(x.depart_at)}${x.pickup_point?" · Pick-up: "+esc(x.pickup_point):""}</p>
   <p class="mu">${esc(x.driver)} · ${x.rating?"★ "+x.rating:"New"} · ${x.trips||0} trips · ${esc(x.car)||"car"} <span class="plate">${esc(x.plate)}</span></p>
   <p style="margin:6px 0">${x.women_only?`<span class="tag">♀ Women only</span> `:""}<span class="tag ${left>0?"ok":"bad"}">${left>0?left+" seat"+(left>1?"s":"")+" left":"Full"}</span> ${x.mine?stTag(x.mine):""}</p>
   ${x.notes?`<p class="mu">${esc(x.notes)}</p>`:""}
-  ${mine||left<1?"":`<button class="btn pr big" data-a="sbook" data-v="${x.id}">Book a seat</button>`}</div>`}
+  ${x.mine=="declined"||left<1||(+x.my_seats||0)>=6?"":`<button class="btn pr big" data-a="sbook" data-v="${x.id}">${mine?"Book more seats (for someone else)":"Book a seat"}</button>`}</div>`}
 function bookCard(x){const live=["pending","confirmed"].includes(x.status)&&!["done","cancelled"].includes(x.trip_status);
   return `<div class="c"><div class="row between"><b>${esc(x.from_city)} → ${esc(x.to_city)}</b>${stTag(x.status)}</div>
   <p class="mu">${whenOf(x.depart_at)}${x.pickup_point?" · Pick-up: "+esc(x.pickup_point):""}</p>
   <p class="mu">${x.seats} seat${x.seats>1?"s":""} · <b>${money(x.price)}</b> · pay the driver directly · ${esc(x.driver)} · ${esc(x.car)||""} <span class="plate">${esc(x.plate)}</span></p>
+  ${x.no_show&&x.status=="confirmed"?`<div class="c" style="margin:8px 0"><p style="margin:0 0 6px">🚫 The driver marked this seat as a no-show.${x.disputed?" You disputed it. HaulGo will review.":" If that is wrong, you can dispute it."}</p>${x.disputed?"":`<button class="btn" data-a="sdis" data-v="${x.id}">Dispute</button>`}</div>`:""}
+  ${x.for_name?`<p class="mu">Booked for: <b>${esc(x.for_name)}</b></p>`:""}
+  ${x.cancel_req&&x.status=="confirmed"?`<div class="c" style="margin:8px 0"><p style="margin:0 0 6px">⚠️ The driver asked to cancel this seat. Approve to free it, so you can book again (for someone else or a different seat count). Keep it to stay on the trip.</p><div class="row"><button class="btn" data-a="sansc" data-v="${x.id}" data-v2="0">Keep my seat</button><button class="btn pr" data-a="sansc" data-v="${x.id}" data-v2="1">Approve cancel</button></div></div>`:""}
   ${x.status=="confirmed"?`<p style="margin:6px 0">${x.driver_phone?`<a class="btn sm" href="tel:${telOf(x.driver_phone)}">📞 Call driver</a>`:""}${(x.co_riders||[]).length?` <span class="mu">Riding with: ${x.co_riders.map(esc).join(", ")}</span>`:""}</p>`:x.status=="pending"?`<p class="mu">Waiting for the driver to confirm. Your phone number is only shared once confirmed.</p>`:""}
   <div class="row" style="margin-top:8px">${live?`<button class="btn bad" data-a="scxb" data-v="${x.id}">Cancel booking</button>`:""}<button class="btn" data-a="nav" data-v="safety">🛡️ Safety</button></div></div>`}
 function tripCardD(x){const bk=x.bookings||[],live=["open","full"].includes(x.status);
   return `<div class="c"><div class="row between"><b>${esc(x.from_city)} → ${esc(x.to_city)}</b>${tripTag(x.status)}</div>
   <p class="mu">${whenOf(x.depart_at)} · ${money(x.seat_price)}/seat · ${x.seats_left}/${x.seats} seats left${x.women_only?" · ♀ Women only":""}</p>
-  ${bk.map(r=>`<div class="row between" style="padding:6px 0;border-top:1px solid var(--ln)"><div><b>${esc(r.name)}</b> <span class="mu">· ${r.seats} seat${r.seats>1?"s":""} · ${money(r.price)}</span>${r.phone?`<div><a href="tel:${telOf(r.phone)}">${esc(r.phone)}</a></div>`:""}</div>
-    ${r.status=="pending"?`<div class="row"><button class="btn sm" data-a="sresp" data-v="${r.id}" data-v2="0">Decline</button><button class="btn pr sm" data-a="sresp" data-v="${r.id}" data-v2="1">Accept</button></div>`:stTag(r.status)}</div>`).join("")}
+  ${bk.map(r=>`<div class="row between" style="padding:6px 0;border-top:1px solid var(--ln)"><div><b>${esc(r.name)}</b>${r.for_name?` <span class="mu">(for ${esc(r.for_name)})</span>`:""} <span class="mu">· ${r.seats} seat${r.seats>1?"s":""} · ${money(r.price)}</span>${r.phone?`<div><a href="tel:${telOf(r.phone)}">${esc(r.phone)}</a></div>`:""}</div>
+    ${r.status=="pending"?`<div class="row"><button class="btn sm" data-a="sresp" data-v="${r.id}" data-v2="0">Decline</button><button class="btn pr sm" data-a="sresp" data-v="${r.id}" data-v2="1">Accept</button></div>`:r.status=="confirmed"&&live?(r.cancel_req?`<span class="tag">⏳ Cancel requested</span>`:`<div class="row"><button class="btn sm bad" data-a="sreqc" data-v="${r.id}">Ask to cancel</button>${stTag(r.status)}</div>`):r.status=="confirmed"&&x.status=="departed"?(r.no_show?`<span class="tag bad">🚫 No-show${r.disputed?" (disputed)":""}</span>`:`<button class="btn sm bad" data-a="snos" data-v="${r.id}">Didn't show</button>`):stTag(r.status)}</div>`).join("")}
   <div class="row" style="margin-top:8px">${live?`<button class="btn pr" data-a="sstat" data-v="${x.id}" data-v2="departed">Start trip</button><button class="btn bad" data-a="scxt" data-v="${x.id}">Cancel trip</button>`:x.status=="departed"?`<button class="btn pr" data-a="sstat" data-v="${x.id}" data-v2="done">Complete trip</button>`:""}</div></div>`}
 function postForm(){return `<div class="c"><b>Post a city-to-city trip</b><p class="mu" style="margin:4px 0 8px">Passengers book seats. You confirm each one. You are paid directly by passengers.</p>
   <label class="mu">From</label><select class="in" id="pf">${cityOpts("Harare")}</select><label class="mu">To</label><select class="in" id="pt">${cityOpts("Bulawayo")}</select>
@@ -1810,17 +1813,22 @@ function sbModal(){const x=ST.trips.find(y=>y.id==SB.id);if(!x)return modalClose
   modal(`<h2>Request a seat</h2><p class="mu">${esc(x.from_city)} → ${esc(x.to_city)} · ${whenOf(x.depart_at)}</p>
   <div class="bstep"><button data-a="sbpm" data-v="-1">−</button><div><b>${SB.n} seat${SB.n>1?"s":""}</b><small class="mu">${money(x.seat_price*SB.n)} total</small></div><button data-a="sbpm" data-v="1">+</button></div>
   <p class="mu" style="margin-bottom:10px">The driver confirms your seat. Pay the driver directly (cash or EcoCash). The driver gets your phone number only after confirming, and other riders only see your first name.</p>
+  <input class="in" id="sbfor" placeholder="Booking for someone else? Their name (optional)" maxlength="60" value="${esc(SB.f||"")}" oninput="SB.f=this.value">
   <button class="btn pr big" data-a="sbsend">Request ${SB.n} seat${SB.n>1?"s":""}</button><button class="btn big" data-a="modalclose">Close</button>`)}
 async function seatDo(call,args,okMsg){const{error}=await sb.rpc(call,args);if(error){toast("⚠️ "+esc(friendly(error.message)),5000);return false}
   if(okMsg)toast(okMsg,3500);ST.stamp=0;ST.sig="";await seatsLoad();view();return true}
 Object.assign(A,{
   stab:t=>{ST.tab=t.dataset.v;view()},
   sfind:async()=>{ST.q=($("sq").value||"").trim();ST.stamp=0;ST.sig="";await seatsLoad();view()},
-  sbook:t=>{SB.id=t.dataset.v;SB.n=1;sbModal()},
+  sbook:t=>{SB.id=t.dataset.v;SB.n=1;SB.f="";sbModal()},
+  snos:t=>{if(confirm("Mark this passenger as not showing up? You will not pay the HaulGo fee for this seat. The passenger can dispute it."))seatDo("seat_mark_noshow",{p_booking:+t.dataset.v},"Marked as no-show.")},
+  sdis:t=>seatDo("seat_dispute_noshow",{p_booking:+t.dataset.v},"Dispute sent. HaulGo will review."),
+  sreqc:t=>{if(confirm("Ask this passenger to cancel their seat? They must approve. The trip stays active."))seatDo("seat_request_cancel",{p_booking:+t.dataset.v},"Cancel request sent. The passenger must approve.")},
+  sansc:t=>seatDo("seat_answer_cancel",{p_booking:+t.dataset.v,p_approve:t.dataset.v2=="1"},t.dataset.v2=="1"?"Seat cancelled. You can book again.":"You kept your seat."),
   sbpm:t=>{SB.n=Math.max(1,SB.n+ +t.dataset.v);sbModal()},
   sbsend:async()=>{const x=ST.trips.find(y=>y.id==SB.id);if(!x)return;let g=null;
     if(x.women_only){if(!confirm("This trip is for women only. Please confirm that you are a woman."))return;g="female"}
-    if(await seatDo("seat_book",{p_trip:+SB.id,p_seats:SB.n,p_gender:g},"✅ Seat requested. The driver will confirm.")){modalClose();ST.tab="book";view()}},
+    if(await seatDo("seat_book",{p_trip:+SB.id,p_seats:SB.n,p_gender:g,p_for:(SB.f||"").trim()||null},"✅ Seat requested. The driver will confirm.")){modalClose();ST.tab="book";view()}},
   scxb:async t=>{if(confirm("Cancel this booking?"))seatDo("seat_cancel_booking",{p_booking:+t.dataset.v},"Booking cancelled.")},
   spost:async()=>{const d=$("pd").value;if(!d)return toast("⚠️ Choose the departure date and time.",4000);
     const pr=parseFloat($("pc").value);if(!(pr>0))return toast("⚠️ Enter the price per seat.",4000);
