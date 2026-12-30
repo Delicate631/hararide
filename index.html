@@ -693,7 +693,7 @@ const role=()=>location.hash.slice(1)||"passenger";
 const esc=s=>String(s??"").replace(/[<>&]/g,"");
 
 // ---------- services ----------
-const SV={taxi:{n:"Taxi ride",s:"Taxi",i:"🚕",b:0.6,k:0.3,m:2},pickup:{n:"Pickup truck",s:"Pickup",i:"🛻",b:5,k:1.5,m:5},heavy:{n:"Heavy truck / haulage",s:"Heavy",i:"🚚",b:20,k:3,m:20},crew:{n:"Equipment & crew hire",s:"Crew",i:"👷",b:15,k:2,m:15},bike:{n:"Bike ride (boda)",s:"Bike",i:"🏍️",b:0.5,k:0.6,m:1},bikedel:{n:"Bike delivery",s:"Bike delivery",i:"📦",b:1,k:0.7,m:1.5},intercity:{n:"City-to-city travel",s:"City-to-city",i:"🚌",b:3,k:0.35,m:10},freight:{n:"Freight transport",s:"Freight",i:"🚛",b:30,k:1.2,m:40}};
+const SV={taxi:{n:"Taxi ride",s:"Taxi",i:"🚕",b:0.6,k:0.3,m:2},pickup:{n:"Pickup truck",s:"Pickup",i:"🛻",b:15,k:0.7,m:20},heavy:{n:"Heavy truck / haulage",s:"Heavy",i:"🚚",b:60,k:2,m:80},crew:{n:"Equipment & crew hire",s:"Crew",i:"👷",b:15,k:2,m:15},bike:{n:"Bike ride (boda)",s:"Bike",i:"🏍️",b:0.5,k:0.6,m:1},bikedel:{n:"Bike delivery",s:"Bike delivery",i:"📦",b:1,k:0.7,m:1.5},intercity:{n:"City-to-city travel",s:"City-to-city",i:"🚌",b:3,k:0.35,m:10},freight:{n:"Freight transport",s:"Freight",i:"🚛",b:30,k:1,m:40}};
 const RIDESV=["taxi","bike","intercity"],NODET=["taxi","bike"],SHAREABLE=["taxi","intercity"],SHARE_OFF=0.3;
 const svn=x=>SV[x]||SV.taxi;
 const fare=(km,x)=>{const v=svn(x);return Math.max(v.m,Math.round((v.b+v.k*km)*2)/2)};
@@ -794,7 +794,7 @@ async function refresh(force){if(!prof)return;const r=role();
   if(r=="passenger"){const{data}=await sb.from("rides").select("*,d:driver_id(name,phone,car,plate,avatar_url)").eq("passenger_id",me.id).order("created_at",{ascending:false}).limit(60);
     hist=data||[];const x=hist.find(h=>!isFuture(h));recents=buildRecents(hist.filter(x=>!x.hidden_by_passenger));
     ride=x&&x.id!=hidden&&(["requested","accepted","progress"].includes(x.status)||(x.status=="done"&&(!x.rating||(x.payment=="ecocash"&&!x.paid))))?x:null;if(ride)showRide(ride);haulieRide();await loadBids()}
-  if(r=="driver"){const[pwR,txR,rdR]=await Promise.all([sb.from("profiles").select("wallet").eq("id",me.id).single(),sb.from("wallet_txns").select("*").order("created_at",{ascending:false}).limit(30),sb.from("rides").select("*,p:passenger_id(name,phone)").or(`status.eq.requested,driver_id.eq.${me.id}`).order("created_at",{ascending:false}).limit(80)]);const pw=pwR.data;if(pw)prof.wallet=pw.wallet;txns=txR.data||[];const{data}=rdR;
+  if(r=="driver"){const[pwR,txR,rdR]=await Promise.all([sb.from("profiles").select("wallet").eq("id",me.id).single(),sb.from("wallet_txns").select("*").eq("driver_id",me.id).order("created_at",{ascending:false}).limit(30),sb.from("rides").select("*,p:passenger_id(name,phone)").or(`status.eq.requested,driver_id.eq.${me.id}`).order("created_at",{ascending:false}).limit(80)]);const pw=pwR.data;if(pw)prof.wallet=pw.wallet;txns=txR.data||[];const{data}=rdR;
     const rows=data||[];hist=rows.filter(x=>x.driver_id==me.id);ride=hist.find(x=>isActive(x)&&!isFuture(x))||null;
     const mine=prof.services||["taxi"];open=rows.filter(x=>x.status=="requested"&&mine.includes(x.service||"taxi")&&(!x.vehicle_category||(prof.vehicle_categories||["economy"]).includes(x.vehicle_category)));if(window.priOpen)open=priOpen(open);open.sort((a,b)=>(b.preferred_driver_id==me.id)-(a.preferred_driver_id==me.id));if(prof.suspended){open=[];if(watch!=null)goOffline()}myBids={};((await sb.from("ride_bids").select("ride_id,price").eq("driver_id",me.id).eq("status","pending").gt("updated_at",new Date(Date.now()-18e4).toISOString())).data||[]).forEach(b=>myBids[b.ride_id]=+b.price);
     const rt=hist.filter(x=>x.rating);myRate=rt.length?(rt.reduce((a,x)=>a+x.rating,0)/rt.length).toFixed(1):null;if(ride)showRide(ride);
@@ -6045,4 +6045,3 @@ setInterval(function(){try{
 }catch(e){}},3000);
 </script>
 </html>
-
